@@ -1,0 +1,722 @@
+[
+  {
+    "phase": "Event Strategy & Planning",
+    "title": "Establish event goals, objectives, and desired outcomes",
+    "fall_start": -150,
+    "fall_end": -146,
+    "spring_start": -151,
+    "spring_end": -147
+  },
+  {
+    "phase": "Event Strategy & Planning",
+    "title": "Determine event format (in-person, virtual, or hybrid)",
+    "fall_start": -150,
+    "fall_end": -146,
+    "spring_start": -151,
+    "spring_end": -147
+  },
+  {
+    "phase": "Event Strategy & Planning",
+    "title": "Select event date, time, and location",
+    "fall_start": -143,
+    "fall_end": -132,
+    "spring_start": -144,
+    "spring_end": -133
+  },
+  {
+    "phase": "Event Strategy & Planning",
+    "title": "Identify target student populations, majors, and academic levels",
+    "fall_start": -143,
+    "fall_end": -139,
+    "spring_start": -144,
+    "spring_end": -140
+  },
+  {
+    "phase": "Event Strategy & Planning",
+    "title": "Determine event capacity and projected attendance",
+    "fall_start": -136,
+    "fall_end": -132,
+    "spring_start": -137,
+    "spring_end": -133
+  },
+  {
+    "phase": "Event Strategy & Planning",
+    "title": "Establish event budget and revenue goals, if applicable",
+    "fall_start": -136,
+    "fall_end": -125,
+    "spring_start": -137,
+    "spring_end": -126
+  },
+  {
+    "phase": "Event Strategy & Planning",
+    "title": "Identify planning team members and assign responsibilities",
+    "fall_start": -150,
+    "fall_end": -139,
+    "spring_start": -151,
+    "spring_end": -140
+  },
+  {
+    "phase": "Event Strategy & Planning",
+    "title": "Create project timeline with key deadlines",
+    "fall_start": -129,
+    "fall_end": -125,
+    "spring_start": -130,
+    "spring_end": -126
+  },
+  {
+    "phase": "Event Strategy & Planning",
+    "title": "Confirm campus partners and stakeholder involvement",
+    "fall_start": -129,
+    "fall_end": -118,
+    "spring_start": -130,
+    "spring_end": -119
+  },
+  {
+    "phase": "Employer Recruitment & Engagement",
+    "title": "Develop target employer list based on student interests and career pathways",
+    "fall_start": -136,
+    "fall_end": -118,
+    "spring_start": -137,
+    "spring_end": -119
+  },
+  {
+    "phase": "Employer Recruitment & Engagement",
+    "title": "Identify priority industries and recruiting sectors",
+    "fall_start": -136,
+    "fall_end": -125,
+    "spring_start": -137,
+    "spring_end": -126
+  },
+  {
+    "phase": "Employer Recruitment & Engagement",
+    "title": "Establish employer registration process and fees, if applicable",
+    "fall_start": -121,
+    "fall_end": -111,
+    "spring_start": -121,
+    "spring_end": -112
+  },
+  {
+    "phase": "Employer Recruitment & Engagement",
+    "title": "Create employer registration page and event description",
+    "fall_start": -115,
+    "fall_end": -104,
+    "spring_start": -116,
+    "spring_end": -105
+  },
+  {
+    "phase": "Employer Recruitment & Engagement",
+    "title": "Develop employer invitation and outreach campaign",
+    "fall_start": -108,
+    "fall_end": -97,
+    "spring_start": -88,
+    "spring_end": -77
+  },
+  {
+    "phase": "Employer Recruitment & Engagement",
+    "title": "Launch employer registration and track commitments",
+    "fall_start": -94,
+    "fall_end": -20,
+    "spring_start": -74,
+    "spring_end": -21
+  },
+  {
+    "phase": "Employer Recruitment & Engagement",
+    "title": "Set employer registration deadline",
+    "fall_start": -108,
+    "fall_end": -104,
+    "spring_start": -109,
+    "spring_end": -105
+  },
+  {
+    "phase": "Employer Recruitment & Engagement",
+    "title": "Monitor employer diversity across industries and opportunities",
+    "fall_start": -91,
+    "fall_end": -20,
+    "spring_start": -74,
+    "spring_end": -21
+  },
+  {
+    "phase": "Employer Recruitment & Engagement",
+    "title": "Follow up with prospective and registered employers",
+    "fall_start": -80,
+    "fall_end": -13,
+    "spring_start": -67,
+    "spring_end": -14
+  },
+  {
+    "phase": "Employer Recruitment & Engagement",
+    "title": "Confirm employer representatives and attendance",
+    "fall_start": -17,
+    "fall_end": -6,
+    "spring_start": -18,
+    "spring_end": -7
+  },
+  {
+    "phase": "Employer Recruitment & Engagement",
+    "title": "Collect employer job and internship postings",
+    "fall_start": -45,
+    "fall_end": -13,
+    "spring_start": -46,
+    "spring_end": -14
+  },
+  {
+    "phase": "Employer Recruitment & Engagement",
+    "title": "Share event logistics, parking, arrival, and setup instructions",
+    "fall_start": -10,
+    "fall_end": -6,
+    "spring_start": -11,
+    "spring_end": -7
+  },
+  {
+    "phase": "Employer Recruitment & Engagement",
+    "title": "Identify sponsors and event partners, if applicable",
+    "fall_start": -121,
+    "fall_end": -62,
+    "spring_start": -121,
+    "spring_end": -63
+  },
+  {
+    "phase": "Venue, Logistics & Operations",
+    "title": "Reserve event venue and confirm capacity",
+    "fall_start": -30,
+    "fall_end": -14,
+    "spring_start": -30,
+    "spring_end": -14
+  },
+  {
+    "phase": "Venue, Logistics & Operations",
+    "title": "Develop floor plan and employer booth assignments",
+    "fall_start": -143,
+    "fall_end": -132,
+    "spring_start": -144,
+    "spring_end": -133
+  },
+  {
+    "phase": "Venue, Logistics & Operations",
+    "title": "Determine booth/table configuration and spacing",
+    "fall_start": -45,
+    "fall_end": -13,
+    "spring_start": -46,
+    "spring_end": -14
+  },
+  {
+    "phase": "Venue, Logistics & Operations",
+    "title": "Arrange tables, chairs, linens, and electrical access",
+    "fall_start": -73,
+    "fall_end": -55,
+    "spring_start": -74,
+    "spring_end": -56
+  },
+  {
+    "phase": "Venue, Logistics & Operations",
+    "title": "Confirm Wi-Fi and technology needs",
+    "fall_start": -38,
+    "fall_end": -13,
+    "spring_start": -39,
+    "spring_end": -14
+  },
+  {
+    "phase": "Venue, Logistics & Operations",
+    "title": "Arrange signage, banners, and directional materials",
+    "fall_start": -45,
+    "fall_end": -27,
+    "spring_start": -46,
+    "spring_end": -28
+  },
+  {
+    "phase": "Venue, Logistics & Operations",
+    "title": "Coordinate parking permits and transportation",
+    "fall_start": -38,
+    "fall_end": -6,
+    "spring_start": -39,
+    "spring_end": -7
+  },
+  {
+    "phase": "Venue, Logistics & Operations",
+    "title": "Arrange catering, refreshments, and water",
+    "fall_start": -45,
+    "fall_end": -13,
+    "spring_start": -46,
+    "spring_end": -14
+  },
+  {
+    "phase": "Venue, Logistics & Operations",
+    "title": "Coordinate custodial, facilities, security, and event support",
+    "fall_start": -31,
+    "fall_end": -13,
+    "spring_start": -32,
+    "spring_end": -14
+  },
+  {
+    "phase": "Venue, Logistics & Operations",
+    "title": "Confirm accessibility accommodations",
+    "fall_start": -45,
+    "fall_end": -6,
+    "spring_start": -46,
+    "spring_end": -7
+  },
+  {
+    "phase": "Venue, Logistics & Operations",
+    "title": "Develop setup, event-day, and breakdown schedules",
+    "fall_start": -45,
+    "fall_end": -13,
+    "spring_start": -46,
+    "spring_end": -14
+  },
+  {
+    "phase": "Venue, Logistics & Operations",
+    "title": "Prepare contingency plans for emergencies or technology issues",
+    "fall_start": -24,
+    "fall_end": -6,
+    "spring_start": -25,
+    "spring_end": -7
+  },
+  {
+    "phase": "Venue, Logistics & Operations",
+    "title": "Arrange storage for supplies and employer materials",
+    "fall_start": -24,
+    "fall_end": -6,
+    "spring_start": -25,
+    "spring_end": -7
+  },
+  {
+    "phase": "Marketing & Communications",
+    "title": "Develop event name, branding, and visual identity",
+    "fall_start": -30,
+    "fall_end": -14,
+    "spring_start": -30,
+    "spring_end": -14
+  },
+  {
+    "phase": "Marketing & Communications",
+    "title": "Create event webpage and registration information",
+    "fall_start": -115,
+    "fall_end": -104,
+    "spring_start": -116,
+    "spring_end": -105
+  },
+  {
+    "phase": "Marketing & Communications",
+    "title": "Develop student marketing campaign and promotional calendar",
+    "fall_start": -80,
+    "fall_end": -55,
+    "spring_start": -81,
+    "spring_end": -56
+  },
+  {
+    "phase": "Marketing & Communications",
+    "title": "Create social media graphics and content",
+    "fall_start": -73,
+    "fall_end": -55,
+    "spring_start": -74,
+    "spring_end": -56
+  },
+  {
+    "phase": "Marketing & Communications",
+    "title": "Prepare email campaigns for students, faculty, and staff",
+    "fall_start": -66,
+    "fall_end": -6,
+    "spring_start": -67,
+    "spring_end": -7
+  },
+  {
+    "phase": "Marketing & Communications",
+    "title": "Promote through academic departments and student organizations",
+    "fall_start": -59,
+    "fall_end": -6,
+    "spring_start": -60,
+    "spring_end": -7
+  },
+  {
+    "phase": "Marketing & Communications",
+    "title": "Engage faculty and advisors in sharing event information",
+    "fall_start": -45,
+    "fall_end": -6,
+    "spring_start": -46,
+    "spring_end": -7
+  },
+  {
+    "phase": "Marketing & Communications",
+    "title": "Develop digital signage and campus promotional materials",
+    "fall_start": -45,
+    "fall_end": -6,
+    "spring_start": -46,
+    "spring_end": -7
+  },
+  {
+    "phase": "Marketing & Communications",
+    "title": "Create employer-facing promotional materials",
+    "fall_start": -52,
+    "fall_end": -20,
+    "spring_start": -53,
+    "spring_end": -21
+  },
+  {
+    "phase": "Marketing & Communications",
+    "title": "Send pre-event reminders to students and employers",
+    "fall_start": -101,
+    "fall_end": -83,
+    "spring_start": -102,
+    "spring_end": -84
+  },
+  {
+    "phase": "Marketing & Communications",
+    "title": "Prepare media, photography, and post-event content plans",
+    "fall_start": -10,
+    "fall_end": -1,
+    "spring_start": -11,
+    "spring_end": -1
+  },
+  {
+    "phase": "Student Preparation & Engagement",
+    "title": "Create student registration process, if applicable",
+    "fall_start": -30,
+    "fall_end": -14,
+    "spring_start": -30,
+    "spring_end": -14
+  },
+  {
+    "phase": "Student Preparation & Engagement",
+    "title": "Develop student-facing employer directory",
+    "fall_start": -80,
+    "fall_end": -55,
+    "spring_start": -81,
+    "spring_end": -56
+  },
+  {
+    "phase": "Student Preparation & Engagement",
+    "title": "Promote resume preparation and career coaching",
+    "fall_start": -45,
+    "fall_end": -13,
+    "spring_start": -46,
+    "spring_end": -14
+  },
+  {
+    "phase": "Student Preparation & Engagement",
+    "title": "Offer workshops on networking and elevator pitches",
+    "fall_start": -38,
+    "fall_end": -1,
+    "spring_start": -39,
+    "spring_end": -1
+  },
+  {
+    "phase": "Student Preparation & Engagement",
+    "title": "Provide guidance on professional attire and first impressions",
+    "fall_start": -29,
+    "fall_end": -6,
+    "spring_start": -30,
+    "spring_end": -7
+  },
+  {
+    "phase": "Student Preparation & Engagement",
+    "title": "Encourage students to research participating employers",
+    "fall_start": -24,
+    "fall_end": -6,
+    "spring_start": -25,
+    "spring_end": -7
+  },
+  {
+    "phase": "Student Preparation & Engagement",
+    "title": "Share tips for navigating the fair and asking meaningful questions",
+    "fall_start": -17,
+    "fall_end": -1,
+    "spring_start": -18,
+    "spring_end": -1
+  },
+  {
+    "phase": "Student Preparation & Engagement",
+    "title": "Coordinate peer coaches, ambassadors, or student volunteers",
+    "fall_start": -17,
+    "fall_end": -1,
+    "spring_start": -18,
+    "spring_end": -1
+  },
+  {
+    "phase": "Student Preparation & Engagement",
+    "title": "Develop student engagement activities or incentives",
+    "fall_start": -45,
+    "fall_end": -20,
+    "spring_start": -46,
+    "spring_end": -21
+  },
+  {
+    "phase": "Student Preparation & Engagement",
+    "title": "Create a student follow-up and post-event engagement strategy",
+    "fall_start": -38,
+    "fall_end": -13,
+    "spring_start": -39,
+    "spring_end": -14
+  },
+  {
+    "phase": "Staffing & Event-Day Readiness",
+    "title": "Identify event-day staff and assign roles",
+    "fall_start": -30,
+    "fall_end": -14,
+    "spring_start": -30,
+    "spring_end": -14
+  },
+  {
+    "phase": "Staffing & Event-Day Readiness",
+    "title": "Recruit and train student volunteers",
+    "fall_start": -45,
+    "fall_end": -27,
+    "spring_start": -46,
+    "spring_end": -28
+  },
+  {
+    "phase": "Staffing & Event-Day Readiness",
+    "title": "Create event-day staffing schedule",
+    "fall_start": -38,
+    "fall_end": -6,
+    "spring_start": -39,
+    "spring_end": -7
+  },
+  {
+    "phase": "Staffing & Event-Day Readiness",
+    "title": "Prepare check-in lists and name badges",
+    "fall_start": -17,
+    "fall_end": -13,
+    "spring_start": -18,
+    "spring_end": -14
+  },
+  {
+    "phase": "Staffing & Event-Day Readiness",
+    "title": "Develop employer and student check-in procedures",
+    "fall_start": -10,
+    "fall_end": -2,
+    "spring_start": -11,
+    "spring_end": -2
+  },
+  {
+    "phase": "Staffing & Event-Day Readiness",
+    "title": "Prepare registration, information, and help desks",
+    "fall_start": -24,
+    "fall_end": -13,
+    "spring_start": -25,
+    "spring_end": -14
+  },
+  {
+    "phase": "Staffing & Event-Day Readiness",
+    "title": "Create event-day contact list and escalation procedures",
+    "fall_start": -10,
+    "fall_end": -1,
+    "spring_start": -11,
+    "spring_end": -1
+  },
+  {
+    "phase": "Staffing & Event-Day Readiness",
+    "title": "Conduct final walkthrough of venue and technology",
+    "fall_start": -17,
+    "fall_end": -6,
+    "spring_start": -18,
+    "spring_end": -7
+  },
+  {
+    "phase": "Staffing & Event-Day Readiness",
+    "title": "Prepare supply kits (tape, markers, scissors, chargers, etc.)",
+    "fall_start": -3,
+    "fall_end": -1,
+    "spring_start": -4,
+    "spring_end": -1
+  },
+  {
+    "phase": "Staffing & Event-Day Readiness",
+    "title": "Hold final team briefing",
+    "fall_start": -10,
+    "fall_end": -2,
+    "spring_start": -11,
+    "spring_end": -2
+  },
+  {
+    "phase": "Event Day Execution",
+    "title": "Arrive early and oversee venue setup",
+    "fall_start": 0,
+    "fall_end": 0,
+    "spring_start": 0,
+    "spring_end": 0
+  },
+  {
+    "phase": "Event Day Execution",
+    "title": "Confirm employer booths and signage are in place",
+    "fall_start": 0,
+    "fall_end": 0,
+    "spring_start": 0,
+    "spring_end": 0
+  },
+  {
+    "phase": "Event Day Execution",
+    "title": "Check Wi-Fi, technology, and audiovisual equipment",
+    "fall_start": 0,
+    "fall_end": 0,
+    "spring_start": 0,
+    "spring_end": 0
+  },
+  {
+    "phase": "Event Day Execution",
+    "title": "Welcome and check in employers",
+    "fall_start": 0,
+    "fall_end": 0,
+    "spring_start": 0,
+    "spring_end": 0
+  },
+  {
+    "phase": "Event Day Execution",
+    "title": "Welcome and check in students",
+    "fall_start": 0,
+    "fall_end": 0,
+    "spring_start": 0,
+    "spring_end": 0
+  },
+  {
+    "phase": "Event Day Execution",
+    "title": "Monitor attendance and participation throughout the event",
+    "fall_start": 0,
+    "fall_end": 0,
+    "spring_start": 0,
+    "spring_end": 0
+  },
+  {
+    "phase": "Event Day Execution",
+    "title": "Provide support for employer and student questions",
+    "fall_start": 0,
+    "fall_end": 0,
+    "spring_start": 0,
+    "spring_end": 0
+  },
+  {
+    "phase": "Event Day Execution",
+    "title": "Address logistical issues as they arise",
+    "fall_start": 0,
+    "fall_end": 0,
+    "spring_start": 0,
+    "spring_end": 0
+  },
+  {
+    "phase": "Event Day Execution",
+    "title": "Capture photos and social media content",
+    "fall_start": 0,
+    "fall_end": 0,
+    "spring_start": 0,
+    "spring_end": 0
+  },
+  {
+    "phase": "Event Day Execution",
+    "title": "Monitor event flow, crowding, and accessibility",
+    "fall_start": 0,
+    "fall_end": 0,
+    "spring_start": 0,
+    "spring_end": 0
+  },
+  {
+    "phase": "Event Day Execution",
+    "title": "Coordinate employer departure and event breakdown",
+    "fall_start": 0,
+    "fall_end": 0,
+    "spring_start": 0,
+    "spring_end": 0
+  },
+  {
+    "phase": "Post-Event Follow-Up & Assessment",
+    "title": "Send employer thank-you emails",
+    "fall_start": -30,
+    "fall_end": -14,
+    "spring_start": -30,
+    "spring_end": -14
+  },
+  {
+    "phase": "Post-Event Follow-Up & Assessment",
+    "title": "Send student follow-up communication and resources",
+    "fall_start": 1,
+    "fall_end": 4,
+    "spring_start": 3,
+    "spring_end": 4
+  },
+  {
+    "phase": "Post-Event Follow-Up & Assessment",
+    "title": "Share employer contact and follow-up guidance, as appropriate",
+    "fall_start": 1,
+    "fall_end": 5,
+    "spring_start": 3,
+    "spring_end": 5
+  },
+  {
+    "phase": "Post-Event Follow-Up & Assessment",
+    "title": "Distribute employer feedback survey",
+    "fall_start": 1,
+    "fall_end": 6,
+    "spring_start": 3,
+    "spring_end": 6
+  },
+  {
+    "phase": "Post-Event Follow-Up & Assessment",
+    "title": "Distribute student feedback survey",
+    "fall_start": 1,
+    "fall_end": 5,
+    "spring_start": 3,
+    "spring_end": 5
+  },
+  {
+    "phase": "Post-Event Follow-Up & Assessment",
+    "title": "Compile attendance and participation data",
+    "fall_start": 1,
+    "fall_end": 5,
+    "spring_start": 3,
+    "spring_end": 5
+  },
+  {
+    "phase": "Post-Event Follow-Up & Assessment",
+    "title": "Analyze employer representation by industry and sector",
+    "fall_start": 1,
+    "fall_end": 8,
+    "spring_start": 3,
+    "spring_end": 7
+  },
+  {
+    "phase": "Post-Event Follow-Up & Assessment",
+    "title": "Evaluate student engagement and outcomes",
+    "fall_start": 4,
+    "fall_end": 15,
+    "spring_start": 5,
+    "spring_end": 14
+  },
+  {
+    "phase": "Post-Event Follow-Up & Assessment",
+    "title": "Review budget and reconcile expenses",
+    "fall_start": 4,
+    "fall_end": 15,
+    "spring_start": 5,
+    "spring_end": 14
+  },
+  {
+    "phase": "Post-Event Follow-Up & Assessment",
+    "title": "Conduct planning team debrief",
+    "fall_start": 1,
+    "fall_end": 8,
+    "spring_start": 3,
+    "spring_end": 7
+  },
+  {
+    "phase": "Post-Event Follow-Up & Assessment",
+    "title": "Document successes, challenges, and recommendations",
+    "fall_start": 8,
+    "fall_end": 8,
+    "spring_start": 10,
+    "spring_end": 10
+  },
+  {
+    "phase": "Post-Event Follow-Up & Assessment",
+    "title": "Prepare event assessment report",
+    "fall_start": 8,
+    "fall_end": 15,
+    "spring_start": 10,
+    "spring_end": 17
+  },
+  {
+    "phase": "Post-Event Follow-Up & Assessment",
+    "title": "Update employer and student outreach lists for future events",
+    "fall_start": 11,
+    "fall_end": 22,
+    "spring_start": 12,
+    "spring_end": 21
+  }
+]
