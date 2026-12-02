@@ -49,37 +49,21 @@ hr {border-color:#e8e8e1!important;}
 </style>""", unsafe_allow_html=True)
 
 
-# Hosted free tier: shared Supabase PostgreSQL via its IPv4-compatible pooler.
-# The app never uses local SQLite in production.
-import psycopg
-from psycopg.rows import dict_row
-DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
-if not DATABASE_URL:
- try: DATABASE_URL = st.secrets.get('DATABASE_URL', '')
- except Exception: pass
-if not DATABASE_URL:
- st.error('Database not configured. Add DATABASE_URL from your Supabase connection pooler to Streamlit secrets.')
- st.stop()
-
+# Isolated demonstration database: one in-memory SQLite database per browser session.
+import sqlite3
 class Database:
- def __init__(self):
-  self.conn = psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=15, prepare_threshold=None)
  def __enter__(self):return self
  def __exit__(self,typ,value,tb):
-  try:
-   if typ is None:self.conn.commit()
-   else:self.conn.rollback()
-  finally:self.conn.close()
- def execute(self,sql,params=()):
-  sql=sql.replace('?', '%s')
-  if sql.lstrip().upper().startswith('INSERT INTO EVENTS('):sql=sql.rstrip().rstrip(';')+' RETURNING id'
-  cur=self.conn.execute(sql,params)
-  if 'RETURNING id' in sql:self.lastrowid=cur.fetchone()['id']
-  return cur
- def executescript(self,sql):
-  for statement in sql.split(';'):
-   if statement.strip():self.conn.execute(statement)
-
+  if typ is None:self.conn.commit()
+  else:self.conn.rollback()
+ def __init__(self):
+  if '_demo_db' not in st.session_state:
+   db=sqlite3.connect(':memory:',check_same_thread=False)
+   db.row_factory=sqlite3.Row
+   st.session_state['_demo_db']=db
+  self.conn=st.session_state['_demo_db']
+ def execute(self,sql,params=()):return self.conn.execute(sql,params)
+ def executescript(self,sql):return self.conn.executescript(sql)
 def connect():return Database()
 
 def pw_hash(p,salt=None):
@@ -92,43 +76,27 @@ def verify(p,stored):
 
 def init():
  with connect() as c:
-  c.executescript('''CREATE TABLE IF NOT EXISTS users(id BIGSERIAL PRIMARY KEY,username TEXT UNIQUE NOT NULL,password TEXT NOT NULL,role TEXT NOT NULL,email TEXT DEFAULT '');
-  CREATE TABLE IF NOT EXISTS events(id BIGSERIAL PRIMARY KEY,name TEXT NOT NULL,event_date TEXT NOT NULL,semester TEXT NOT NULL,created_by BIGINT);
-  CREATE TABLE IF NOT EXISTS tasks(id BIGSERIAL PRIMARY KEY,event_id BIGINT NOT NULL REFERENCES events(id),phase TEXT NOT NULL,title TEXT NOT NULL,start_date TEXT NOT NULL,end_date TEXT NOT NULL,done INTEGER DEFAULT 0,completed_at TEXT,notes TEXT DEFAULT '',assigned_to BIGINT REFERENCES users(id),status TEXT NOT NULL DEFAULT 'Not Started');
+  c.executescript('''CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,username TEXT UNIQUE NOT NULL,password TEXT NOT NULL,role TEXT NOT NULL,email TEXT DEFAULT '');
+  CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY,name TEXT NOT NULL,event_date TEXT NOT NULL,semester TEXT NOT NULL,created_by BIGINT);
+  CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY,event_id BIGINT NOT NULL REFERENCES events(id),phase TEXT NOT NULL,title TEXT NOT NULL,start_date TEXT NOT NULL,end_date TEXT NOT NULL,done INTEGER DEFAULT 0,completed_at TEXT,notes TEXT DEFAULT '',assigned_to BIGINT REFERENCES users(id),status TEXT NOT NULL DEFAULT 'Not Started');
   CREATE TABLE IF NOT EXISTS sent_notifications(task_id BIGINT NOT NULL,recipient TEXT NOT NULL,reminder_date TEXT NOT NULL,PRIMARY KEY(task_id,recipient,reminder_date));
-  CREATE TABLE IF NOT EXISTS activity(id BIGSERIAL PRIMARY KEY,task_id BIGINT NOT NULL,event_id BIGINT NOT NULL,actor_id BIGINT,action TEXT NOT NULL,detail TEXT DEFAULT '',created_at TEXT NOT NULL);''' )
+  CREATE TABLE IF NOT EXISTS activity(id INTEGER PRIMARY KEY,task_id BIGINT NOT NULL,event_id BIGINT NOT NULL,actor_id BIGINT,action TEXT NOT NULL,detail TEXT DEFAULT '',created_at TEXT NOT NULL);''' )
   return c.execute('SELECT COUNT(*) AS n FROM users').fetchone()['n']==0
 
 first=init()
-SETUP_CODE=os.environ.get('SETUP_CODE','').strip()
-if not SETUP_CODE:
- try: SETUP_CODE=st.secrets.get('SETUP_CODE','').strip()
- except Exception: pass
-st.markdown("""<div class="brand-eyebrow">✳  TOPPEL CAREER FAIR  /  UNIVERSITY OF MIAMI</div><div class="brand-title">Toppel Career Fair.</div><div class="brand-sub">A thoughtful space to plan, track, and bring every fair to life. <span class="pill">THE U · EVENT STUDIO</span></div>""", unsafe_allow_html=True)
 if first:
- st.info('First-time setup: create the administrator account. This is the only way to initialize the app.')
- with st.form('setup'):
-  u=st.text_input('Admin username');p=st.text_input('Admin password (at least 12 characters)',type='password');e=st.text_input('Admin email (optional)');setup_code=st.text_input('Private setup code',type='password')
-  if st.form_submit_button('Create admin account'):
-   if not SETUP_CODE or not hmac.compare_digest(setup_code,SETUP_CODE):st.error('Incorrect setup code. Set SETUP_CODE in your hosting environment before first use.')
-   elif not u.strip() or len(p)<12:st.error('Enter a username and a password with at least 12 characters.')
-   else:
-    with connect() as c:c.execute('INSERT INTO users(username,password,role,email) VALUES(?,?,?,?)',(u.strip(),pw_hash(p),'admin',e.strip()))
-    st.success('Account created. Sign in below.');st.rerun()
- st.stop()
-
-if 'user_id' not in st.session_state:
- with st.form('login'):
-  username=st.text_input('Username');password=st.text_input('Password',type='password')
-  if st.form_submit_button('Sign in'):
-   with connect() as c:user=c.execute('SELECT * FROM users WHERE username=?',(username.strip(),)).fetchone()
-   if user and verify(password,user['password']):
-    st.session_state.user_id=user['id'];st.rerun()
-   else:st.error('Incorrect username or password.')
- st.stop()
-with connect() as c:user=c.execute('SELECT * FROM users WHERE id=?',(st.session_state.user_id,)).fetchone()
-if not user:
- st.session_state.clear();st.rerun()
+ with connect() as c:
+  for name,role in [('Demo Admin','admin'),('Demo Manager','manager'),('Demo Viewer','viewer')]:
+   c.execute('INSERT INTO users(username,password,role) VALUES(?,?,?)',(name,pw_hash(secrets.token_hex(16)),role))
+  day=date.today()+timedelta(days=120)
+  eid=c.execute('INSERT INTO events(name,event_date,semester,created_by) VALUES(?,?,?,?)',('Sample Career Expo',day.isoformat(),'Spring',1)).lastrowid
+  for t in TEMPLATES:
+   c.execute('INSERT INTO tasks(event_id,phase,title,start_date,end_date) VALUES(?,?,?,?,?)',(eid,t['phase'],t['title'],(day+timedelta(days=t['spring_start'])).isoformat(),(day+timedelta(days=t['spring_end'])).isoformat()))
+st.markdown("""<div class="brand-eyebrow">✳  TOPPEL CAREER FAIR  /  UNIVERSITY OF MIAMI</div><div class="brand-title">Toppel Career Fair.</div><div class="brand-sub">A thoughtful space to plan, track, and bring every fair to life. <span class="pill">THE U · EVENT STUDIO</span></div>""", unsafe_allow_html=True)
+st.warning('DEMO MODE · Sample data only. Changes are temporary and private to this browser session. Do not enter confidential information.')
+with st.sidebar:
+ demo_role=st.selectbox('Preview role',['admin','manager','viewer'],format_func=str.title)
+with connect() as c:user=c.execute('SELECT * FROM users WHERE role=? ORDER BY id LIMIT 1',(demo_role,)).fetchone()
 role=user['role'];can_edit=role in ('admin','manager')
 
 def audit(c,task_id,event_id,action,detail=''):
@@ -140,7 +108,7 @@ def task_state(t):
 with st.sidebar:
  st.markdown('### ✳ The Fair Edit')
  st.caption(f"{user['username']} · {role.title()}")
- if st.button('Sign out'):
+ if st.button('Reset demo'):
   st.session_state.clear();st.rerun()
  page=st.radio('Navigation',['Dashboard','Create event','Manage users'] if role=='admin' else ['Dashboard'])
 
@@ -156,7 +124,7 @@ if page=='Manage users':
     try:
      with connect() as c:c.execute('INSERT INTO users(username,password,role,email) VALUES(?,?,?,?)',(un.strip(),pw_hash(pw),ur,em.strip()))
      st.success('User created. Share their credentials privately.');st.rerun()
-    except psycopg.errors.UniqueViolation:st.error('Username already exists.')
+    except sqlite3.IntegrityError:st.error('Username already exists.')
  st.subheader('Reset password or change access')
  choices={f"{x['username']} ({x['role']})":x for x in users}
  choice=st.selectbox('Choose account',list(choices));target=choices[choice]
@@ -165,7 +133,7 @@ if page=='Manage users':
   new_email=st.text_input('Email',value=target['email'] or '')
   new_password=st.text_input('New password (leave blank to keep existing)',type='password')
   if st.form_submit_button('Save account'):
-   if target['id']==user['id'] and new_role!='admin':st.error('You cannot remove your own admin access.')
+   if target['id'] in (1,2,3) and new_role!=target['role']:st.error('You cannot remove your own admin access.')
    elif new_password and len(new_password)<12:st.error('New password must have 12+ characters.')
    else:
     with connect() as c:
@@ -276,6 +244,7 @@ def edit_task(task_id):
     with connect() as c:
      c.execute('UPDATE tasks SET start_date=?,end_date=?,notes=?,assigned_to=?,status=?,done=?,completed_at=? WHERE id=? AND event_id=?',(start.isoformat(),end.isoformat(),notes,staff_options[owner],status,int(status=='Completed'),datetime.now().isoformat(timespec='seconds') if status=='Completed' else None,task_id,event['id']))
      audit(c,task_id,event['id'],'Task edited',f'Owner: {owner}; status: {status}; due: {end.isoformat()}')
+    st.session_state.pop(f'task_{task_id}',None)
     st.rerun()
 
 for phase in phases:
