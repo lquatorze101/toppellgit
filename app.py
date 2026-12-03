@@ -1,5 +1,7 @@
 import streamlit as st
-import json, os, hashlib, hmac, secrets
+import json, os, hashlib, hmac, secrets, calendar
+from zoneinfo import ZoneInfo
+from urllib.parse import urlparse
 from datetime import date, timedelta, datetime
 from pathlib import Path
 
@@ -49,21 +51,37 @@ hr {border-color:#e8e8e1!important;}
 </style>""", unsafe_allow_html=True)
 
 
-# Isolated demonstration database: one in-memory SQLite database per browser session.
-import sqlite3
+# Hosted free tier: shared Supabase PostgreSQL via its IPv4-compatible pooler.
+# The app never uses local SQLite in production.
+import psycopg
+from psycopg.rows import dict_row
+DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
+if not DATABASE_URL:
+ try: DATABASE_URL = st.secrets.get('DATABASE_URL', '')
+ except Exception: pass
+if not DATABASE_URL:
+ st.error('Database not configured. Add DATABASE_URL from your Supabase connection pooler to Streamlit secrets.')
+ st.stop()
+
 class Database:
+ def __init__(self):
+  self.conn = psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=15, prepare_threshold=None)
  def __enter__(self):return self
  def __exit__(self,typ,value,tb):
-  if typ is None:self.conn.commit()
-  else:self.conn.rollback()
- def __init__(self):
-  if '_demo_db' not in st.session_state:
-   db=sqlite3.connect(':memory:',check_same_thread=False)
-   db.row_factory=sqlite3.Row
-   st.session_state['_demo_db']=db
-  self.conn=st.session_state['_demo_db']
- def execute(self,sql,params=()):return self.conn.execute(sql,params)
- def executescript(self,sql):return self.conn.executescript(sql)
+  try:
+   if typ is None:self.conn.commit()
+   else:self.conn.rollback()
+  finally:self.conn.close()
+ def execute(self,sql,params=()):
+  sql=sql.replace('?', '%s')
+  if sql.lstrip().upper().startswith('INSERT INTO EVENTS('):sql=sql.rstrip().rstrip(';')+' RETURNING id'
+  cur=self.conn.execute(sql,params)
+  if 'RETURNING id' in sql:self.lastrowid=cur.fetchone()['id']
+  return cur
+ def executescript(self,sql):
+  for statement in sql.split(';'):
+   if statement.strip():self.conn.execute(statement)
+
 def connect():return Database()
 
 def pw_hash(p,salt=None):
@@ -76,27 +94,48 @@ def verify(p,stored):
 
 def init():
  with connect() as c:
-  c.executescript('''CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,username TEXT UNIQUE NOT NULL,password TEXT NOT NULL,role TEXT NOT NULL,email TEXT DEFAULT '');
-  CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY,name TEXT NOT NULL,event_date TEXT NOT NULL,semester TEXT NOT NULL,created_by BIGINT);
-  CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY,event_id BIGINT NOT NULL REFERENCES events(id),phase TEXT NOT NULL,title TEXT NOT NULL,start_date TEXT NOT NULL,end_date TEXT NOT NULL,done INTEGER DEFAULT 0,completed_at TEXT,notes TEXT DEFAULT '',assigned_to BIGINT REFERENCES users(id),status TEXT NOT NULL DEFAULT 'Not Started');
+  c.executescript('''CREATE TABLE IF NOT EXISTS users(id BIGSERIAL PRIMARY KEY,username TEXT UNIQUE NOT NULL,password TEXT NOT NULL,role TEXT NOT NULL,email TEXT DEFAULT '');
+  CREATE TABLE IF NOT EXISTS events(id BIGSERIAL PRIMARY KEY,name TEXT NOT NULL,event_date TEXT NOT NULL,semester TEXT NOT NULL,created_by BIGINT);
+  CREATE TABLE IF NOT EXISTS tasks(id BIGSERIAL PRIMARY KEY,event_id BIGINT NOT NULL REFERENCES events(id),phase TEXT NOT NULL,title TEXT NOT NULL,start_date TEXT NOT NULL,end_date TEXT NOT NULL,done INTEGER DEFAULT 0,completed_at TEXT,notes TEXT DEFAULT '',assigned_to BIGINT REFERENCES users(id),status TEXT NOT NULL DEFAULT 'Not Started');
   CREATE TABLE IF NOT EXISTS sent_notifications(task_id BIGINT NOT NULL,recipient TEXT NOT NULL,reminder_date TEXT NOT NULL,PRIMARY KEY(task_id,recipient,reminder_date));
-  CREATE TABLE IF NOT EXISTS activity(id INTEGER PRIMARY KEY,task_id BIGINT NOT NULL,event_id BIGINT NOT NULL,actor_id BIGINT,action TEXT NOT NULL,detail TEXT DEFAULT '',created_at TEXT NOT NULL);''' )
+  CREATE TABLE IF NOT EXISTS activity(id BIGSERIAL PRIMARY KEY,task_id BIGINT NOT NULL,event_id BIGINT NOT NULL,actor_id BIGINT,action TEXT NOT NULL,detail TEXT DEFAULT '',created_at TEXT NOT NULL);''' )
+  c.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS handshake TEXT DEFAULT ''")
+  c.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS resources TEXT DEFAULT ''")
   return c.execute('SELECT COUNT(*) AS n FROM users').fetchone()['n']==0
 
-first=init()
+try: first=init()
+except psycopg.Error:
+ st.error('Shared database unavailable. Check the DATABASE_URL secret and database status.')
+ st.stop()
+SETUP_CODE=os.environ.get('SETUP_CODE','').strip()
+if not SETUP_CODE:
+ try: SETUP_CODE=st.secrets.get('SETUP_CODE','').strip()
+ except Exception: pass
+st.title('Toppel Career Fair')
 if first:
- with connect() as c:
-  for name,role in [('Demo Admin','admin'),('Demo Manager','manager'),('Demo Viewer','viewer')]:
-   c.execute('INSERT INTO users(username,password,role) VALUES(?,?,?)',(name,pw_hash(secrets.token_hex(16)),role))
-  day=date.today()+timedelta(days=120)
-  eid=c.execute('INSERT INTO events(name,event_date,semester,created_by) VALUES(?,?,?,?)',('Sample Career Expo',day.isoformat(),'Spring',1)).lastrowid
-  for t in TEMPLATES:
-   c.execute('INSERT INTO tasks(event_id,phase,title,start_date,end_date) VALUES(?,?,?,?,?)',(eid,t['phase'],t['title'],(day+timedelta(days=t['spring_start'])).isoformat(),(day+timedelta(days=t['spring_end'])).isoformat()))
-st.markdown("""<div class="brand-eyebrow">✳  TOPPEL CAREER FAIR  /  UNIVERSITY OF MIAMI</div><div class="brand-title">Toppel Career Fair.</div><div class="brand-sub">A thoughtful space to plan, track, and bring every fair to life. <span class="pill">THE U · EVENT STUDIO</span></div>""", unsafe_allow_html=True)
-st.warning('DEMO MODE · Sample data only. Changes are temporary and private to this browser session. Do not enter confidential information.')
-with st.sidebar:
- demo_role=st.selectbox('Preview role',['admin','manager','viewer'],format_func=str.title)
-with connect() as c:user=c.execute('SELECT * FROM users WHERE role=? ORDER BY id LIMIT 1',(demo_role,)).fetchone()
+ st.info('First-time setup: create the administrator account. This is the only way to initialize the app.')
+ with st.form('setup'):
+  u=st.text_input('Admin username');p=st.text_input('Admin password (at least 12 characters)',type='password');e=st.text_input('Admin email (optional)');setup_code=st.text_input('Private setup code',type='password')
+  if st.form_submit_button('Create admin account'):
+   if not SETUP_CODE or not hmac.compare_digest(setup_code,SETUP_CODE):st.error('Incorrect setup code. Set SETUP_CODE in your hosting environment before first use.')
+   elif not u.strip() or len(p)<12:st.error('Enter a username and a password with at least 12 characters.')
+   else:
+    with connect() as c:c.execute('INSERT INTO users(username,password,role,email) VALUES(?,?,?,?)',(u.strip(),pw_hash(p),'admin',e.strip()))
+    st.success('Account created. Sign in below.');st.rerun()
+ st.stop()
+
+if 'user_id' not in st.session_state:
+ with st.form('login'):
+  username=st.text_input('Username');password=st.text_input('Password',type='password')
+  if st.form_submit_button('Sign in'):
+   with connect() as c:user=c.execute('SELECT * FROM users WHERE username=?',(username.strip(),)).fetchone()
+   if user and verify(password,user['password']):
+    st.session_state.user_id=user['id'];st.rerun()
+   else:st.error('Incorrect username or password.')
+ st.stop()
+with connect() as c:user=c.execute('SELECT * FROM users WHERE id=?',(st.session_state.user_id,)).fetchone()
+if not user:
+ st.session_state.clear();st.rerun()
 role=user['role'];can_edit=role in ('admin','manager')
 
 def audit(c,task_id,event_id,action,detail=''):
@@ -106,9 +145,9 @@ def task_state(t):
  return 'Completed' if t['done'] else (t['status'] or 'Not Started')
 
 with st.sidebar:
- st.markdown('### ✳ The Fair Edit')
+ st.markdown('### Workspace')
  st.caption(f"{user['username']} · {role.title()}")
- if st.button('Reset demo'):
+ if st.button('Sign out'):
   st.session_state.clear();st.rerun()
  page=st.radio('Navigation',['Dashboard','Create event','Manage users'] if role=='admin' else ['Dashboard'])
 
@@ -124,7 +163,7 @@ if page=='Manage users':
     try:
      with connect() as c:c.execute('INSERT INTO users(username,password,role,email) VALUES(?,?,?,?)',(un.strip(),pw_hash(pw),ur,em.strip()))
      st.success('User created. Share their credentials privately.');st.rerun()
-    except sqlite3.IntegrityError:st.error('Username already exists.')
+    except psycopg.errors.UniqueViolation:st.error('Username already exists.')
  st.subheader('Reset password or change access')
  choices={f"{x['username']} ({x['role']})":x for x in users}
  choice=st.selectbox('Choose account',list(choices));target=choices[choice]
@@ -133,7 +172,7 @@ if page=='Manage users':
   new_email=st.text_input('Email',value=target['email'] or '')
   new_password=st.text_input('New password (leave blank to keep existing)',type='password')
   if st.form_submit_button('Save account'):
-   if target['id'] in (1,2,3) and new_role!=target['role']:st.error('You cannot remove your own admin access.')
+   if target['id']==user['id'] and new_role!='admin':st.error('You cannot remove your own admin access.')
    elif new_password and len(new_password)<12:st.error('New password must have 12+ characters.')
    else:
     with connect() as c:
@@ -148,12 +187,14 @@ if page=='Create event':
   name=st.text_input('Career fair name',placeholder='Fall Career Expo')
   event_date=st.date_input('Event date',value=date.today()+timedelta(days=120))
   semester=st.selectbox('Planning template',['Fall','Spring'])
+  handshake=st.text_input('Handshake event URL')
   if st.form_submit_button('Generate 90-task checklist',type='primary'):
    if not name.strip():st.error('Enter an event name.')
    else:
     with connect() as c:
      cur=c.execute('INSERT INTO events(name,event_date,semester,created_by) VALUES(?,?,?,?)',(name.strip(),event_date.isoformat(),semester,user['id']))
-     event_id=cur.lastrowid
+     event_id=c.lastrowid
+     c.execute('UPDATE events SET handshake=? WHERE id=?',(handshake.strip(),event_id))
      for t in TEMPLATES:
       start=t[semester.lower()+'_start'];end=t[semester.lower()+'_end']
       c.execute('INSERT INTO tasks(event_id,phase,title,start_date,end_date) VALUES(?,?,?,?,?)',(event_id,t['phase'],t['title'],(event_date+timedelta(days=start)).isoformat(),(event_date+timedelta(days=end)).isoformat()))
@@ -163,7 +204,7 @@ if page=='Create event':
 with connect() as c:events=c.execute('SELECT * FROM events ORDER BY event_date DESC').fetchall()
 if not events:
  st.info('No events yet. Ask the admin to create the first career fair.');st.stop()
-event_labels={f"{e['name']} — {e['event_date']} ({e['semester']})":e for e in events}
+event_labels={f"{e['name']} — {e['event_date']} ({e['semester']}) · #{e['id']}":e for e in events}
 chosen=st.selectbox('Select career fair',list(event_labels))
 event=event_labels[chosen]
 with connect() as c:
@@ -171,128 +212,102 @@ with connect() as c:
  staff=c.execute("SELECT id,username,email FROM users WHERE role IN ('admin','manager') ORDER BY username").fetchall()
  staff_names={u['id']:u['username'] for u in staff}
  staff_options={'Unassigned':None,**{u['username']:u['id'] for u in staff}}
-completed=sum(t['done'] for t in tasks);total=len(tasks)
-overdue=sum(not t['done'] and t['end_date']<date.today().isoformat() for t in tasks)
-due_today=sum(not t['done'] and t['end_date']==date.today().isoformat() for t in tasks)
-a,b,c,d=st.columns(4)
-a.metric('Completed',f'{completed}/{total}');b.metric('Progress',f'{completed/total:.0%}' if total else '0%');c.metric('Overdue',overdue);d.metric('Due today',due_today)
-st.progress(completed/total if total else 0)
-st.caption(f"{event['name']} · {event['semester']} template · Event date: {event['event_date']}")
-
-# Export dated tasks as a standard calendar file. Import it into a dedicated Google Calendar.
-def ics_escape(value):
- return str(value).replace('\\','\\\\').replace(';','\\;').replace(',','\\,').replace('\n','\\n')
-def calendar_file(event,tasks):
- lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Toppel Career Fair//Planning//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH']
- for t in tasks:
-  end_exclusive=(date.fromisoformat(t['end_date'])+timedelta(days=1)).strftime('%Y%m%d')
-  lines+=['BEGIN:VEVENT',f"UID:toppel-{event['id']}-{t['id']}@careerfair",f"DTSTAMP:{datetime.utcnow().strftime('%Y%m%dT%H%M%SZ')}",f"DTSTART;VALUE=DATE:{t['start_date'].replace('-','')}",f"DTEND;VALUE=DATE:{end_exclusive}",f"SUMMARY:{ics_escape(t['title'])}",f"DESCRIPTION:{ics_escape(event['name']+' | '+t['phase'])}",'END:VEVENT']
- lines+=['BEGIN:VEVENT',f"UID:toppel-event-{event['id']}@careerfair",f"DTSTAMP:{datetime.utcnow().strftime('%Y%m%dT%H%M%SZ')}",f"DTSTART;VALUE=DATE:{event['event_date'].replace('-','')}",f"DTEND;VALUE=DATE:{(date.fromisoformat(event['event_date'])+timedelta(days=1)).strftime('%Y%m%d')}",f"SUMMARY:{ics_escape(event['name']+' — Career Fair')}",'END:VEVENT','END:VCALENDAR']
- return '\r\n'.join(lines)+'\r\n'
-st.download_button('📅 Export deadlines for Google Calendar (.ics)',data=calendar_file(event,tasks),file_name=f"toppel_event_{event['id']}.ics",mime='text/calendar',help='Import this file in Google Calendar Settings → Import & export. Re-export and re-import after deadline changes; it is not live calendar synchronization.')
-
-
-st.markdown('<div class="section-kicker">LEADERSHIP OVERVIEW</div>',unsafe_allow_html=True)
-st.subheader('Executive dashboard')
-blocked=sum(task_state(t)=='Blocked' for t in tasks)
-upcoming=sorted([t for t in tasks if not t['done'] and date.today().isoformat()<=t['end_date']<=(date.today()+timedelta(days=7)).isoformat()],key=lambda t:t['end_date'])
-mc1,mc2,mc3=st.columns(3)
-mc1.metric('Due within 7 days',len(upcoming));mc2.metric('Blocked',blocked);mc3.metric('Unassigned',sum(t['assigned_to'] is None for t in tasks))
-if upcoming:
- st.markdown('**Upcoming deadlines**')
- st.dataframe([{'Due':t['end_date'],'Task':t['title'],'Owner':staff_names.get(t['assigned_to'],'Unassigned'),'Status':task_state(t)} for t in upcoming[:15]],hide_index=True,use_container_width=True)
-else:st.caption('No incomplete tasks due in the next 7 days.')
-if overdue:
- st.markdown('**Overdue tasks**')
- st.dataframe([{'Due':t['end_date'],'Task':t['title'],'Owner':staff_names.get(t['assigned_to'],'Unassigned'),'Status':task_state(t)} for t in tasks if not t['done'] and t['end_date']<date.today().isoformat()],hide_index=True,use_container_width=True)
-
-
-st.markdown('<div class="section-kicker">THE BIG PICTURE</div>',unsafe_allow_html=True)
-st.subheader('Progress by planning phase')
-phases=list(dict.fromkeys(t['phase'] for t in tasks))
-for phase in phases:
+# Employees see only their assignments; executives have read-only access.
+if role=='manager': tasks=[t for t in tasks if t['assigned_to']==user['id']]
+today=datetime.now(ZoneInfo('America/New_York')).date()
+soon=(today+timedelta(days=7)).isoformat()
+def urgent(t): return not t['done'] and today.isoformat()<=t['end_date']<=soon
+def safe_link(url):
+ try: return urlparse(url).scheme=='https' and bool(urlparse(url).hostname)
+ except ValueError: return False
+st.subheader('Executive dashboard' if role!='manager' else 'My tasks')
+a,b=st.columns(2)
+a.metric('Completed tasks',f"{sum(bool(t['done']) for t in tasks)} / {len(tasks)}")
+with b:
+ st.markdown('Due within 7 days')
+ st.markdown(f":red[**{sum(urgent(t) for t in tasks)}**]")
+st.caption(f"Career fair: {event['event_date']}")
+if safe_link(event['handshake'] or ''): st.link_button('Handshake event',event['handshake'])
+with st.expander('Calendar',expanded=False):
+ month=st.date_input('Choose month (any date)',today,key=f"month_{event['id']}")
+ st.markdown(f"**{month.strftime('%B %Y')}**")
+ cols=st.columns(7)
+ for col,day in zip(cols,['Mon','Tue','Wed','Thu','Fri','Sat','Sun']): col.caption(day)
+ for week in calendar.Calendar().monthdayscalendar(month.year,month.month):
+  cols=st.columns(7)
+  for col,day in zip(cols,week):
+   if not day: continue
+   d=date(month.year,month.month,day).isoformat(); due=[t for t in tasks if t['end_date']==d]
+   label=str(day)+(' · Fair' if d==event['event_date'] else '')+(f' · {len(due)}' if due else '')
+   if col.button(label,key=f"cal_{event['id']}_{d}",help='View deadlines'): st.session_state[f"selected_{event['id']}"]=d
+ selected=st.session_state.get(f"selected_{event['id']}",month.isoformat())
+ st.markdown(f'**{selected}**')
+ if selected==event['event_date']: st.write('Career fair')
+ due=[t for t in tasks if t['end_date']==selected]
+ for t in due:
+  st.write(('✓ ' if t['done'] else '')+t['title'])
+  if urgent(t): st.markdown(':red[Due within 7 days]')
+ if not due and selected!=event['event_date']: st.caption('No deadlines.')
+with st.expander('Resource links'):
+ for link in (event['resources'] or '').splitlines():
+  if safe_link(link.strip()): st.link_button(link.strip(),link.strip())
+ if role=='admin':
+  with st.form('links'):
+   handshake=st.text_input('Handshake URL',event['handshake'] or '')
+   resources=st.text_area('Other HTTPS links (one per line)',event['resources'] or '')
+   if st.form_submit_button('Save links'):
+    if (handshake and not safe_link(handshake)) or any(not safe_link(x.strip()) for x in resources.splitlines() if x.strip()): st.error('Use valid HTTPS links.')
+    else:
+     with connect() as c: c.execute('UPDATE events SET handshake=?,resources=? WHERE id=?',(handshake,resources,event['id']))
+     st.rerun()
+if role!='manager':
+ with st.expander('Team completion'):
+  for uid,name in staff_names.items():
+   group=[t for t in tasks if t['assigned_to']==uid]
+   st.write(f"{name}: {sum(bool(t['done']) for t in group)} / {len(group)} completed")
+  st.caption(f"Unassigned tasks: {sum(t['assigned_to'] is None for t in tasks)}")
+st.subheader('Checklist')
+filter_option=st.selectbox('Show',['All tasks','Incomplete','Completed','Due within 7 days'])
+for phase in dict.fromkeys(t['phase'] for t in tasks):
  group=[t for t in tasks if t['phase']==phase]
- done=sum(t['done'] for t in group)
- st.write(f'**{phase}** — {done}/{len(group)} completed')
- st.progress(done/len(group))
-
-st.markdown('<div class="section-kicker">YOUR WORKSPACE</div>',unsafe_allow_html=True)
-st.subheader('The checklist')
-st.caption('Select a section, tick off what’s done, and keep everything moving. Navigation lives in the ☰ menu.')
-filter_option=st.selectbox('Show tasks',['All','Incomplete','Completed','Overdue','Due today'])
-phase_choice=st.selectbox('Planning section',['All sections']+phases)
-
-@st.dialog('Edit task dates and notes')
-def edit_task(task_id):
- with connect() as c:
-  task=c.execute('SELECT * FROM tasks WHERE id=? AND event_id=?',(task_id,event['id'])).fetchone()
- if not task:
-  st.error('Task not found.');return
- st.markdown(f"**{task['title']}**")
- with st.form(f'edit_dialog_{task_id}'):
-  current_owner=staff_names.get(task['assigned_to'],'Unassigned')
-  owner=st.selectbox('Assigned to',list(staff_options),index=list(staff_options).index(current_owner) if current_owner in staff_options else 0)
-  statuses=['Not Started','In Progress','Blocked','Completed']
-  current_status=task_state(task)
-  status=st.selectbox('Task status',statuses,index=statuses.index(current_status) if current_status in statuses else 0)
-  start=st.date_input('Start',date.fromisoformat(task['start_date']))
-  end=st.date_input('End',date.fromisoformat(task['end_date']))
-  notes=st.text_area('Notes',value=task['notes'] or '')
-  if st.form_submit_button('Save changes',type='primary'):
-   if end<start:st.error('End date must be on or after start date.')
-   else:
+ if filter_option=='Incomplete': group=[t for t in group if not t['done']]
+ elif filter_option=='Completed': group=[t for t in group if t['done']]
+ elif filter_option=='Due within 7 days': group=[t for t in group if urgent(t)]
+ if not group: continue
+ with st.expander(phase):
+  for t in group:
+   key=f"task_{t['id']}_{t['done']}"
+   checked=st.checkbox(t['title'],value=bool(t['done']),key=key,disabled=not can_edit)
+   if can_edit and checked!=bool(t['done']):
     with connect() as c:
-     c.execute('UPDATE tasks SET start_date=?,end_date=?,notes=?,assigned_to=?,status=?,done=?,completed_at=? WHERE id=? AND event_id=?',(start.isoformat(),end.isoformat(),notes,staff_options[owner],status,int(status=='Completed'),datetime.now().isoformat(timespec='seconds') if status=='Completed' else None,task_id,event['id']))
-     audit(c,task_id,event['id'],'Task edited',f'Owner: {owner}; status: {status}; due: {end.isoformat()}')
-    st.session_state.pop(f'task_{task_id}',None)
+     sql='UPDATE tasks SET done=?,status=?,completed_at=? WHERE id=? AND event_id=?'; args=(int(checked),'Completed' if checked else 'Not Started',datetime.now().isoformat(timespec='seconds') if checked else None,t['id'],event['id'])
+     if role=='manager': sql+=' AND assigned_to=?'; args+=(user['id'],)
+     if c.execute(sql,args).rowcount: audit(c,t['id'],event['id'],'Completed' if checked else 'Reopened')
     st.rerun()
-
-for phase in phases:
- if phase_choice!='All sections' and phase_choice!=phase:continue
- group=[t for t in tasks if t['phase']==phase]
- if filter_option=='Incomplete':group=[t for t in group if not t['done']]
- elif filter_option=='Completed':group=[t for t in group if t['done']]
- elif filter_option=='Overdue':group=[t for t in group if not t['done'] and t['end_date']<date.today().isoformat()]
- elif filter_option=='Due today':group=[t for t in group if not t['done'] and t['end_date']==date.today().isoformat()]
- if not group:continue
- st.markdown(f'<div class="section-head">{phase}</div>',unsafe_allow_html=True)
- st.caption(f'{sum(x["done"] for x in group)} of {len(group)} shown tasks complete')
- for t in group:
-  cols=st.columns([4.3,1.4,1.4,1.4,0.5],vertical_alignment='center')
-  checked=cols[0].checkbox(t['title'],value=bool(t['done']),key=f"task_{t['id']}",disabled=not can_edit)
-  if can_edit and checked!=bool(t['done']):
-   with connect() as c:
-    c.execute('UPDATE tasks SET done=?,status=?,completed_at=? WHERE id=? AND event_id=?',(int(checked),'Completed' if checked else 'Not Started',datetime.now().isoformat(timespec='seconds') if checked else None,t['id'],event['id']))
-    audit(c,t['id'],event['id'],'Completed' if checked else 'Reopened')
-   st.rerun()
-  cols[1].caption('START · '+t['start_date'])
-  cols[2].caption('DUE · '+t['end_date'])
-  cols[3].caption('OWNER · '+staff_names.get(t['assigned_to'],'Unassigned')+'\n'+task_state(t))
-  if can_edit:
-   if cols[4].button('⋯',key=f"edit_button_{t['id']}",help='Edit dates / notes'):
-    edit_task(t['id'])
-  if t['notes']:st.caption('✎ '+t['notes'])
- st.divider()
-
+   st.caption(f"Start: {t['start_date']} · Due: {t['end_date']}"+(f" · {staff_names.get(t['assigned_to'],'Unassigned')}" if role!='manager' else ''))
+   if urgent(t): st.markdown(':red[Due within 7 days]')
+   if t['notes']: st.write(t['notes'])
+   if role=='admin':
+    with st.popover('Edit task'):
+     with st.form(f"edit_{t['id']}"):
+      owners=list(staff_options); owner=st.selectbox('Assigned to',owners,index=owners.index(staff_names.get(t['assigned_to'],'Unassigned')))
+      start=st.date_input('Start',date.fromisoformat(t['start_date'])); end=st.date_input('Due',date.fromisoformat(t['end_date']))
+      notes=st.text_area('Notes',t['notes'] or '')
+      if st.form_submit_button('Save task'):
+       if end<start: st.error('Due date must follow start date.')
+       else:
+        with connect() as c:
+         c.execute('UPDATE tasks SET assigned_to=?,start_date=?,end_date=?,notes=? WHERE id=? AND event_id=?',(staff_options[owner],start.isoformat(),end.isoformat(),notes,t['id'],event['id']))
+         audit(c,t['id'],event['id'],'Task edited')
+        st.rerun()
 if role=='admin':
- with st.expander('Change event date and recalculate incomplete tasks'):
-  st.warning('This will reset dates for incomplete tasks using the selected semester template. Completed tasks keep their dates.')
-  new_date=st.date_input('New event date',date.fromisoformat(event['event_date']),key='new_event_date')
-  if st.button('Update event date and incomplete-task deadlines'):
+ with st.expander('Event settings'):
+  new_date=st.date_input('Career fair date',date.fromisoformat(event['event_date']))
+  st.caption('Changing the fair date shifts all incomplete tasks by the same number of days, including manually adjusted deadlines. Completed dates stay unchanged.')
+  if st.button('Update event and deadlines'):
    with connect() as c:
+    old=c.execute('SELECT event_date FROM events WHERE id=? FOR UPDATE',(event['id'],)).fetchone()
+    delta=(new_date-date.fromisoformat(old['event_date'])).days
     c.execute('UPDATE events SET event_date=? WHERE id=?',(new_date.isoformat(),event['id']))
-    for t,template in zip(tasks,TEMPLATES):
-     if not t['done']:
-      s=new_date+timedelta(days=template[event['semester'].lower()+'_start'])
-      e=new_date+timedelta(days=template[event['semester'].lower()+'_end'])
-      c.execute('UPDATE tasks SET start_date=?,end_date=? WHERE id=?',(s.isoformat(),e.isoformat(),t['id']))
+    c.execute("UPDATE tasks SET start_date=(start_date::date + ?::integer)::text,end_date=(end_date::date + ?::integer)::text WHERE event_id=? AND done=0",(delta,delta,event['id']))
    st.rerun()
-
-
-st.markdown('<div class="section-kicker">ACCOUNTABILITY</div>',unsafe_allow_html=True)
-st.subheader('Recent task activity')
-with connect() as c:
- history=c.execute("""SELECT a.created_at,a.action,a.detail,t.title,u.username FROM activity a JOIN tasks t ON t.id=a.task_id LEFT JOIN users u ON u.id=a.actor_id WHERE a.event_id=? ORDER BY a.id DESC LIMIT 30""",(event['id'],)).fetchall()
-if history:
- st.dataframe([{'When':r['created_at'],'Who':r['username'] or 'Unknown','Task':r['title'],'Action':r['action'],'Details':r['detail']} for r in history],hide_index=True,use_container_width=True)
-else:st.caption('Task changes will appear here as your team works.')
